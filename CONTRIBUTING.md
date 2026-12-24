@@ -69,12 +69,12 @@ BREAKING CHANGE: the classNames xxx-yyyyy have been replace with zzzzz
 
 ## How to run, develop, and contribute
 
-Do you want to run, develop or contribute to ReactPage? For that you need [Node](https://nodejs.org) installed on
-your system. Use git to check out this repository as followed.
+Do you want to run, develop or contribute to ReactPage? Use Node.js 24 to match the release workflow. With Corepack installed, check out the repository and enable the package manager shims:
 
 ```bash
 $ git clone https://github.com/react-page/react-page.git
 $ cd react-page
+$ corepack enable
 ```
 
 ### Install dependencies
@@ -82,7 +82,7 @@ $ cd react-page
 ReactPage is a [monorepo](https://github.com/babel/babel/blob/master/doc/design/monorepo.md) that you initialize with:
 
 ```bash
-$ yarn
+$ yarn install --immutable
 ```
 
 We use [yarn](https://yarnpkg.com/) (version 4, managed via the `packageManager` field and corepack). Yarn workspaces link the packages together, so no separate bootstrap step is needed.
@@ -97,7 +97,7 @@ To run the examples, use the following command:
 $ yarn dev
 ```
 
-It willl a development server under http://localhost:3000
+This starts a development server at http://localhost:3000
 
 ### Documentation
 
@@ -115,7 +115,7 @@ The tool chain contains tests and eslint. It is highly recommended to run this w
 # run the tests in watch mode
 $ yarn run test:watch
 
-# run tslint in watch mode
+# run ESLint in watch mode
 $ yarn run lint:watch
 ```
 
