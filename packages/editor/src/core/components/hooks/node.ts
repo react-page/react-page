@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { HoverTarget } from '../../service/hover/computeHover';
 import type { PositionEnum } from '../../const';
-import { useSelector } from '../../reduxConnect';
+import { useSelector, useStore } from '../../reduxConnect';
 import { findNodeInState } from '../../selector/editable';
 import type { Cell, CellDrag, Node, Row } from '../../types/node';
 import { isRow } from '../../types/node';
@@ -353,6 +353,7 @@ export const useCellInnerDivStylingProps = (
  */
 export const useDebouncedCellData = (nodeId: string) => {
   const cellData = useCellData(nodeId);
+  const store = useStore();
 
   const [currentPartialData, setCurrentPartialData] = useState<{
     [lang: string]: Record<string, unknown>;
@@ -383,6 +384,13 @@ export const useDebouncedCellData = (nodeId: string) => {
       options?: CellPluginOnChangeOptions
     ) => {
       const lang = options?.lang ?? currentLang;
+      // Look up committed data at call time instead of capturing a render's
+      // data, so consumers can keep using the same callback after an update.
+      const node = findNodeInState(store.getState(), nodeId)?.node;
+      const latestCellData = getCellData(
+        node && !isRow(node) ? node : null,
+        lang
+      );
       // if one debounced callback exists for the same language, cancel it
       if (updateHandles.current?.[lang]?.timeoutHandle)
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
@@ -393,7 +401,7 @@ export const useDebouncedCellData = (nodeId: string) => {
       currentPartialDataRef.current = {
         ...(currentPartialDataRef.current ?? {}),
         [lang]: {
-          ...(cellData ?? {}),
+          ...latestCellData,
           ...(currentPartialDataRef.current?.[lang] ?? {}),
           ...(partialData ?? {}),
         },
@@ -412,7 +420,7 @@ export const useDebouncedCellData = (nodeId: string) => {
         delete updateHandles.current[lang];
       }, 200);
     },
-    [updateCellDataImmediatly, currentLang, cellData]
+    [updateCellDataImmediatly, currentLang, store, nodeId]
   );
 
   return [currentData, onChange] as const;

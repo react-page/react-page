@@ -117,6 +117,98 @@ describe('useDebouncedCellData', () => {
   });
 
   */
+  it('merges updates through a previously captured callback with the latest cell data', () => {
+    jest.useFakeTimers();
+    try {
+      const store = createStore(theState);
+      let originalSetData: ReturnType<typeof useDebouncedCellData>[1] = () => {
+        throw new Error('Expected the component to be mounted');
+      };
+      const Component: React.FC<unknown> = () => {
+        const [, setData] = useDebouncedCellData('cell0');
+        React.useEffect(() => {
+          originalSetData = setData;
+        }, []);
+        return <div />;
+      };
+
+      render(
+        <ReduxProvider store={store}>
+          <Component />
+        </ReduxProvider>
+      );
+
+      act(() => {
+        store.dispatch(
+          updateCellData('cell0')({ external: 'new' }, { lang: options.lang })
+        );
+      });
+      act(() => {
+        originalSetData({ local: 'edit' });
+      });
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+
+      const data = getCellData(
+        findNodeInState(store.getState(), 'cell0')?.node as Cell,
+        options.lang
+      );
+      expect(data).toEqual({ external: 'new', local: 'edit' });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('merges an explicit language update with that language, not the active one', () => {
+    jest.useFakeTimers();
+    try {
+      const store = createStore(theState);
+      store.dispatch(
+        updateCellData('cell0')(
+          { title: 'English', englishOnly: true },
+          { lang: 'en' }
+        )
+      );
+      store.dispatch(
+        updateCellData('cell0')(
+          { title: 'Deutsch', germanOnly: true },
+          { lang: 'de' }
+        )
+      );
+
+      const Component: React.FC<unknown> = () => {
+        const [, setData] = useDebouncedCellData('cell0');
+        React.useEffect(() => {
+          setData({ detail: 'Neu' }, { lang: 'de' });
+        }, []);
+        return <div />;
+      };
+
+      render(
+        <ReduxProvider store={store}>
+          <Component />
+        </ReduxProvider>
+      );
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+
+      const cell = findNodeInState(store.getState(), 'cell0')?.node as Cell;
+      expect(getCellData(cell, 'en')).toEqual({
+        title: 'English',
+        englishOnly: true,
+      });
+      expect(getCellData(cell, 'de')).toEqual({
+        title: 'Deutsch',
+        germanOnly: true,
+        detail: 'Neu',
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('returns a referentially stable callback', (done) => {
     const store = createStore(theState);
     const Component: React.FC<unknown> = () => {
